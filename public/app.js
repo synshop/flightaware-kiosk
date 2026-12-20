@@ -166,6 +166,7 @@ function render() {
   const stale = Date.now() - receivedAt > STALE_MS;
   const status = $('status');
   status.classList.toggle('bad', !!error && stale);
+  status.classList.toggle('live', mode === 'live' && receivedAt > 0 && !(error && stale));
   status.textContent = error && stale ? `Can't reach receiver (${error}). Retrying`
     : !receivedAt ? 'Connecting'
     : [{ demo: 'Demo data, not real aircraft', sample: 'Replaying recorded data' }[mode] || 'Live', approxCenter && 'centre is approximate'].filter(Boolean).join(', ');

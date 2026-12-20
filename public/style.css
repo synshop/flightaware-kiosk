@@ -10,6 +10,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointe
 .status { position: absolute; top: 1.5rem; left: 1.75rem; display: grid; gap: 0.25rem; pointer-events: none; }
 #title { font-size: clamp(1.5rem, 2.2vw, 2.75rem); font-weight: 300; }
 #status { color: var(--dim); font-size: 1rem; }
+#status.live::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .45em; border-radius: 50%; background: #ff3b30; }
 #status.bad { color: var(--alert); font-weight: 600; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
