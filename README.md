@@ -5,17 +5,19 @@ Full-screen display for a PiAware/SkyAware receiver. No dependencies, no build s
     npm start       # live data from the receiver
     npm run demo    # simulated aircraft
     npm run sample  # replay aircraft.json and receiver.json from this folder
-    npm run tailnet         # live data, reachable only over Tailscale
-    npm run tailnet:sample  # replay, reachable only over Tailscale
     npm test
 
-Then open http://localhost:3000. Settings are environment variables:
+Then open http://localhost:3000. To reach it from other devices, give it an address to listen on. This works with every mode:
+
+    HOST=192.168.1.50 npm run sample
+
+ Settings are environment variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `RECEIVER_URL` | `http://10.0.40.161:8080/skyaware` | SkyAware base URL |
 | `PORT` | `3000` | Port to serve on |
-| `HOST` | `127.0.0.1` | Set to `0.0.0.0` to open it from other devices |
+| `HOST` | `127.0.0.1` | IP address to listen on; `0.0.0.0` means all of them |
 | `ROTATE_SECONDS` | `10` | Time each aircraft is featured; `0` always features the closest |
 | `ROUTES` | on | `0` turns off route lookups |
 | `LAT`, `LON` | from the receiver | Override the centre of the map |
