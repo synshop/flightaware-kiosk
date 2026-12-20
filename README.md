@@ -44,6 +44,11 @@ Aircraft stopped on the ground (under 3 knots) are hidden. The featured aircraft
 
 The feed has no destinations, so the server looks up airline callsigns at [adsbdb.com](https://www.adsbdb.com) and remembers the answers for 12 hours. Only the callsign is sent: never the receiver's location, and never private tail numbers. Routes are the usual ones for a flight number, so they are hidden when they don't match where the aircraft is and where it is heading.
 
+## Map
+
+The line map behind the radar covers about 200 nautical miles around Las Vegas and ships with the app as `public/map.json`, so it needs no internet. Roads, water, state lines and places come from the US Census Bureau, and airports and runways from [OurAirports](https://ourairports.com/data/); all of it is public domain. To rebuild it, or to cover another area, edit the settings at the top of `tools/build-map.py` and run:
+
+    python3 -I tools/build-map.py /tmp/mapdata public/map.json
 
 ## License
 

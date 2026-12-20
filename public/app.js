@@ -32,6 +32,7 @@ async function getJSON(url) {
 }
 
 async function poll() {
+  loadMap();
   try {
     if (!center || approxCenter) {
       const info = await getJSON('/api/receiver');
@@ -183,6 +184,42 @@ function render() {
   }
 }
 
+// The line map is drawn once per size, range and centre, then reused for every frame.
+let map = null, mapLoading = false;
+async function loadMap() {
+  if (map || mapLoading) return;
+  mapLoading = true;
+  try { map = await getJSON('/map.json'); } catch { /* the radar works without it; tried again next poll */ }
+  mapLoading = false;
+}
+const MAP_STYLE = [ // layer, colour, width, widest range shown
+  ['state', '#54627a', 1, 250, [6, 5]], ['road', '#26354a', 1, 50], ['highway', '#2f4159', 1.25, 100],
+  ['interstate', '#465d7c', 1.75, 250], ['runway', '#8fa1b8', 2, 50],
+];
+const mapLayer = document.createElement('canvas');
+let mapKey = '';
+function drawMap(w, h, dpr, xy) {
+  const key = [w, h, dpr, range, center.lat, center.lon].join();
+  if (key !== mapKey) {
+    mapKey = key;
+    mapLayer.width = canvas.width; mapLayer.height = canvas.height;
+    const g = mapLayer.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineJoin = 'round';
+    const trace = line => {
+      for (let i = 0; i < line.length; i += 2) g[i ? 'lineTo' : 'moveTo'](...xy(line[i] / 1e4, line[i + 1] / 1e4));
+    };
+    g.fillStyle = '#17304a';
+    for (const rings of map.layers.water) { g.beginPath(); rings.forEach(trace); g.fill('evenodd'); }
+    for (const [layer, color, width, widest, dash = []] of MAP_STYLE) {
+      if (range > widest) continue;
+      g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash);
+      g.beginPath(); map.layers[layer].forEach(trace); g.stroke();
+    }
+  }
+  ctx.drawImage(mapLayer, 0, 0, w, h);
+}
+
 let hits = [];
 // CSS sizes everything in rem, so the root font size also tells the map how big to draw.
 const uiScale = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
@@ -201,6 +238,7 @@ function draw() {
   };
   const family = getComputedStyle(document.documentElement).fontFamily;
 
+  if (map && center) drawMap(w, h, dpr, xy);
   ctx.lineWidth = 1; ctx.strokeStyle = '#2b384b'; ctx.fillStyle = '#a3afbf';
   ctx.font = `13px ${family}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const placed = []; // boxes that labels must keep clear of
@@ -213,8 +251,12 @@ function draw() {
     }
   }
   ctx.font = `600 16px ${family}`;
-  for (const [t, x, y] of [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]])
-    ctx.fillText(t, cx + x * (R + 17), cy + y * (R + 17));
+  for (const [t, x, y] of [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]]) {
+    const tx = cx + x * (R + 17), ty = cy + y * (R + 17);
+    ctx.fillText(t, tx, ty);
+    placed.push([tx - 9, ty - 9, tx + 9, ty + 9]);
+  }
+  placed.push([cx - 6, cy - 6, cx + 6, cy + 6]);
   ctx.fillStyle = '#f2efe6';
   ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.fill();
 
@@ -269,6 +311,18 @@ function draw() {
       ctx.fillText(name, lx, y);
       placed.push([lx, y - 10, lx + lw, y + 10]);
     }
+  }
+  // Place names go last and give way to aircraft.
+  ctx.textAlign = 'center';
+  for (const [name, lat, lon, widest, kind] of map?.labels ?? []) {
+    if (range > widest) continue;
+    ctx.font = `${kind === 'water' ? 'italic ' : ''}13px ${family}`;
+    const [x, py] = xy(lat, lon), y = kind === 'airport' ? py + 16 : py, half = ctx.measureText(name).width / 2 + 3;
+    if (x - half < 0 || x + half > w || y < 10 || y > h - 10) continue;
+    if (placed.some(b => x - half < b[2] && x + half > b[0] && y - 9 < b[3] && y + 9 > b[1])) continue;
+    ctx.fillStyle = kind === 'water' ? '#6f9cc4' : kind === 'airport' ? '#a3afbf' : '#8391a6';
+    ctx.fillText(name, x, y);
+    placed.push([x - half, y - 9, x + half, y + 9]);
   }
 }
 

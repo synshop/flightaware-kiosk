@@ -16,6 +16,7 @@ const MODE = DEMO ? 'demo' : SAMPLE ? 'sample' : 'live';
 const STATIC = {
   '/': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'], '/feed.js': ['feed.js', 'text/javascript'],
+  '/map.json': ['map.json', 'application/json'],
 };
 
 function send(res, status, type, body) {

@@ -1,7 +1,7 @@
 // Simulated receiver, in dump1090-fa's JSON format. Used only when DEMO=1.
 import { parseFeed, polar, routeFits } from './public/feed.js';
 
-const LAT = 39.86, LON = -104.67;
+const LAT = 36.17, LON = -115.14; // central Las Vegas, where the built-in map is
 const NAMES = ['UAL1482','SWA2291','DAL806','AAL1177','FFT614','SKW5320','FDX1409','UPS2914','N482PD','BAW219',
   'ASA662','JBU971','N17GX','UAL355','SWA418','DLH447','ENY3812','N905LF','RPA4561','UAL2076'];
 const start = Date.now() / 1000;
@@ -43,7 +43,7 @@ export function demoAircraft() {
 }
 export const demoReceiver = () => ({ version: 'demo', refresh: 1000, history: 0, lat: LAT, lon: LON });
 
-const CITIES = [['Denver', 39.86, -104.67], ['Seattle', 47.45, -122.31], ['Houston', 29.98, -95.34], ['Chicago', 41.98, -87.9],
+const CITIES = [['Las Vegas', 36.08, -115.15], ['Denver', 39.86, -104.67], ['Seattle', 47.45, -122.31], ['Houston', 29.98, -95.34], ['Chicago', 41.98, -87.9],
   ['Los Angeles', 33.94, -118.41], ['Phoenix', 33.43, -112.01], ['Minneapolis', 44.88, -93.22], ['Dallas', 32.9, -97.04],
   ['Salt Lake City', 40.79, -111.98], ['New York', 40.64, -73.78], ['Atlanta', 33.64, -84.43], ['San Francisco', 37.62, -122.38],
   ['Billings', 45.81, -108.54], ['Albuquerque', 35.04, -106.61]].map(([city, lat, lon]) => ({ city, code: '', lat, lon }));
