@@ -58,12 +58,14 @@ const POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 export const compass = deg => POINTS[Math.round(deg / 45) % 8];
 
 export const RANGES = [10, 25, 50, 100, 150, 200, 250];
-// Smallest ring that holds 90% of the traffic, so one distant aircraft doesn't shrink the rest.
-export function autoRange(aircraft) {
-  const d = aircraft.map(a => a.dist).filter(x => x !== null).sort((a, b) => a - b);
-  if (!d.length) return 50;
-  const need = d[Math.ceil(d.length * 0.9) - 1];
-  return RANGES.find(r => r >= need) ?? RANGES.at(-1);
+
+// Aircraft keep their place in the list for as long as they are in range. New ones join at the end, and one
+// that drops out returns to its old place if it is back within five minutes.
+export function keepOrder(aircraft, places, now) {
+  for (const [hex, p] of places) if (now - p.seen > 5 * 60e3) places.delete(hex);
+  let last = Math.max(0, ...[...places.values()].map(p => p.n));
+  for (const { hex } of aircraft) places.set(hex, { n: places.get(hex)?.n ?? ++last, seen: now });
+  return [...aircraft].sort((a, b) => places.get(a.hex).n - places.get(b.hex).n);
 }
 
 // Route databases list a flight number's usual route, which may not be what this aircraft is flying.

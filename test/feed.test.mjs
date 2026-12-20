@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { polar, advance, parseFeed, autoRange, compass, routeFits } from '../public/feed.js';
+import { polar, advance, parseFeed, keepOrder, compass, routeFits } from '../public/feed.js';
 import { demoAircraft, demoReceiver, demoRoute } from '../demo.mjs';
 
 const c = { lat: 40, lon: -100 };
@@ -42,11 +42,15 @@ test('emergencies sort first', () => {
   const out = parseFeed({ aircraft: [{ hex: 'n', lat: 40, lon: -100 }, { hex: 'e', squawk: '7700', lat: 42, lon: -100 }] }, c);
   assert.equal(out[0].hex, 'e');
 });
-test('auto range and empty feed', () => {
-  assert.equal(autoRange([]), 50);
-  assert.equal(autoRange([{ dist: 20 }, { dist: null }]), 25);
-  assert.equal(autoRange([{ dist: 400 }]), 250);
-  assert.deepEqual(parseFeed({}, null), []);
+test('empty feed', () => assert.deepEqual(parseFeed({}, null), []));
+test('aircraft keep their place in the list', () => {
+  const places = new Map(), list = (hexes, now) => keepOrder([...hexes].map(hex => ({ hex })), places, now).map(a => a.hex).join('');
+  assert.equal(list('abc', 0), 'abc');
+  assert.equal(list('cab', 1000), 'abc', 're-sorted by distance');
+  assert.equal(list('dca', 2000), 'acd', 'b leaves, d joins at the end');
+  assert.equal(list('bdca', 3000), 'abcd', 'b comes back to its place');
+  assert.equal(list('dc', 4000), 'cd');
+  assert.equal(list('adc', 400000), 'adc', 'everyone gone too long: starts afresh');
 });
 test('demo data parses', () => assert.equal(parseFeed(demoAircraft(), demoReceiver()).length, 20));
 

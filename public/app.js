@@ -1,4 +1,4 @@
-import { parseFeed, polar, advance, compass, autoRange, routeFits, RANGES } from './feed.js';
+import { parseFeed, polar, advance, compass, keepOrder, routeFits, RANGES } from './feed.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scope'), ctx = canvas.getContext('2d');
@@ -7,8 +7,11 @@ const POLL_MS = 1000, STALE_MS = 10000, PICK_MS = 45000, TRAIL_MS = 4 * 60000;
 
 let center = null, approxCenter = false, mode = 'live';
 let aircraft = [], receivedAt = 0, error = null;
+let feedTime = null, feedAt = 0; // the receiver's own timestamp, and when we first saw it
+const places = new Map(); // each aircraft's place in the list
+const glides = new Map(); // corrections being eased in, see drawnAt
 const DEFAULT_RANGE = 50; // nm
-let manualRange = null, range = DEFAULT_RANGE;
+let range = DEFAULT_RANGE;
 let picked = null, pickedAt = 0;
 // The featured aircraft changes every rotateMs, until each one has had a turn.
 let rotateMs = 10000, turn = null, turnAt = 0;
@@ -51,8 +54,12 @@ async function poll() {
         approxCenter = true;
       }
     }
-    aircraft = parseFeed(data, center);
-    receivedAt = Date.now();
+    const now = Date.now(), before = new Map(aircraft.map(a => [a.hex, drawnAt(a, now)]));
+    aircraft = keepOrder(parseFeed(data, center), places, now);
+    receivedAt = now;
+    // The same file read twice is not a newer position, so its clock keeps running.
+    if (data.now === undefined || data.now !== feedTime) { feedTime = data.now; feedAt = now; }
+    startGlides(before, now);
     error = null;
     recordTrails();
   } catch (e) {
@@ -61,6 +68,28 @@ async function poll() {
   if (Date.now() - receivedAt > 60000) aircraft = []; // too old to show as current
   render();
   setTimeout(poll, error ? 3000 : POLL_MS);
+}
+
+// Where an aircraft should be now: its last reported position moved along its track.
+function predict(a, now) {
+  if (a.lat === null || a.track === null || a.gs === null) return a;
+  return advance(a.lat, a.lon, a.track, a.gs, Math.min(a.age + (now - feedAt) / 1000, 20));
+}
+// Where it is drawn. A new report never matches the prediction exactly, so the difference fades out
+// over a few seconds instead of showing as a jump.
+const GLIDE_MS = 1200;
+function drawnAt(a, now) {
+  const p = predict(a, now), g = glides.get(a.hex);
+  if (!g || p.lat === null) return p;
+  const left = Math.exp(-(now - g.at) / GLIDE_MS);
+  return { lat: p.lat + g.lat * left, lon: p.lon + g.lon * left };
+}
+function startGlides(before, now) {
+  glides.clear();
+  for (const a of aircraft) {
+    const old = before.get(a.hex), p = predict(a, now);
+    if (old && old.lat !== null && p.lat !== null) glides.set(a.hex, { lat: old.lat - p.lat, lon: old.lon - p.lon, at: now });
+  }
 }
 
 function recordTrails() {
@@ -82,7 +111,7 @@ function focused() {
   const choice = picked && Date.now() - pickedAt < PICK_MS && aircraft.find(a => a.hex === picked);
   if (choice) return { a: choice, why: 'Selected' };
   picked = null;
-  const closest = aircraft.find(x => x.dist !== null && !x.ground);
+  const closest = aircraft.filter(x => x.dist !== null && !x.ground).sort((x, y) => x.dist - y.dist)[0];
   const a = aircraft.find(x => x.emergency) || (rotateMs && aircraft.find(x => x.hex === turn)) || closest || aircraft[0];
   const position = aircraft.filter(x => shown.has(x.hex)).length;
   return { a, why: a && a === closest && !approxCenter ? 'Closest to you'
@@ -95,7 +124,7 @@ function rotate() {
   // A tapped aircraft or an emergency holds the screen.
   if (focused().why === 'Selected' || aircraft.some(a => a.emergency)) { turnAt = now; return; }
   if (now - turnAt < rotateMs && aircraft.some(a => a.hex === turn)) return;
-  // Tracking who has been shown, not a list index, survives the list re-sorting as aircraft move.
+  // Tracking who has been shown, not a list index, survives aircraft coming and going.
   let next = aircraft.find(a => !shown.has(a.hex));
   if (!next) {
     shown.clear();
@@ -142,11 +171,7 @@ function render() {
     : [{ demo: 'Demo data, not real aircraft', sample: 'Replaying recorded data' }[mode] || 'Live', approxCenter && 'centre is approximate'].filter(Boolean).join(', ');
 
   const { a, why } = focused();
-  // Normally DEFAULT_RANGE; widens only while the featured aircraft is farther out than that.
-  range = manualRange ?? (rotateMs
-    ? RANGES.find(r => r >= DEFAULT_RANGE && r >= (a?.dist ?? 0)) ?? RANGES.at(-1)
-    : Math.max(DEFAULT_RANGE, autoRange(aircraft)));
-  $('range').textContent = `${range} nm${manualRange ? '' : ' (auto)'}`;
+  $('range').textContent = `${range} nm`;
   $('f-why').textContent = a ? a.emergency ? `${a.emergency}, squawk ${a.squawk}` : why : '';
   $('f-why').classList.toggle('bad', !!a?.emergency);
   $('f-name').textContent = a ? a.name : receivedAt && !error ? 'Clear skies' : 'No data';
@@ -263,19 +288,21 @@ function draw() {
   hits = [];
   if (!center) return;
   const focus = focused().a?.hex;
-  const elapsed = Math.min((Date.now() - receivedAt) / 1000, 5);
+  const now = Date.now();
   const order = [...aircraft].sort((a, b) => (b.hex === focus) - (a.hex === focus));
   for (const a of order) {
     if (a.lat === null) continue;
-    const moving = a.track !== null && a.gs !== null;
-    const p = moving ? advance(a.lat, a.lon, a.track, a.gs, Math.min(a.age, 15) + elapsed) : a;
-    const [x, y] = xy(p.lat, p.lon);
+    const p = drawnAt(a, now), on = a.hex === focus;
+    let [x, y] = xy(p.lat, p.lon);
+    // The scale never changes by itself. A featured aircraft beyond the map is pinned to the edge, in its direction.
+    const pin = on ? Math.min(1, (w / 2 - 40) / Math.abs(x - cx), (h / 2 - 40) / Math.abs(y - cy)) : 1, pinned = pin < 1;
+    if (pinned) { x = cx + (x - cx) * pin; y = cy + (y - cy) * pin; }
     if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
-    const on = a.hex === focus, quiet = a.ground && !on, half = on ? 25 : quiet ? 4 : 10;
-    hits.push({ hex: a.hex, name: a.name, x, y, on, quiet });
+    const quiet = a.ground && !on, half = on ? 25 : quiet ? 4 : 10;
+    hits.push({ hex: a.hex, name: pinned ? `${a.name}, ${distance(a)}` : a.name, x, y, on, quiet });
     placed.push([x - half, y - half, x + half, y + half]); // labels keep clear of every plane
 
-    const t = trails.get(a.hex) || [];
+    const t = pinned ? [] : trails.get(a.hex) || [];
     ctx.lineWidth = on ? 3 : 2; ctx.strokeStyle = color(a, on ? 0.75 : 0.4);
     ctx.beginPath();
     t.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](...xy(q.lat, q.lon)));
@@ -332,8 +359,7 @@ canvas.onclick = e => {
   if (near && near.d < 40) pick(near.hex); else { picked = null; render(); }
 };
 $('range').onclick = () => {
-  const options = [null, ...RANGES];
-  manualRange = options[(options.indexOf(manualRange) + 1) % options.length];
+  range = RANGES[(RANGES.indexOf(range) + 1) % RANGES.length];
   render();
 };
 

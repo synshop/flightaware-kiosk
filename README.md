@@ -38,7 +38,7 @@ Settings are environment variables:
 | `ROUTES` | on | `0` turns off route lookups |
 | `LAT`, `LON` | from the receiver | Override the centre of the map |
 
-Aircraft stopped on the ground (under 3 knots) are hidden. The featured aircraft rotates through the whole list. Tap an aircraft or list row to hold it for 45 seconds; an emergency squawk holds the screen until it clears. Tap the range button to change the scale.
+Aircraft stopped on the ground (under 3 knots) are hidden. The list starts with the closest aircraft; after that each one keeps its place and new ones join at the end. The featured aircraft rotates through the whole list. Tap an aircraft or list row to hold it for 45 seconds; an emergency squawk holds the screen until it clears. The map shows 50 nautical miles and never changes scale by itself: a featured aircraft beyond the edge is pinned there with its distance. Tap the range button to change the scale.
 
 ## Flight routes
 
