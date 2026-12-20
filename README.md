@@ -31,3 +31,7 @@ The feed has no destinations, so the server looks up airline callsigns at [adsbd
 Copy `compose.yml.example` to `compose.yml` and run `docker compose up -d`. The Docker host must be able to reach the receiver. There is no login, so anyone who can reach the port can see the display and the receiver's coordinates.
 
 Publishing a GitHub release tagged like `v0.1.0` tests the code, then pushes `ghcr.io/synshop/flightaware-kiosk` as `0.1.0` and `latest`, for amd64 and arm64.
+
+## License
+
+[MIT](LICENSE)
