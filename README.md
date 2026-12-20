@@ -2,12 +2,9 @@
 
 Full-screen display for a PiAware/SkyAware receiver. No dependencies, no build step. Works without internet, apart from flight routes. Requires Node 20+.
 
-<p>
-  <img src="docs/portrait.png" alt="Portrait layout: radar map above the featured flight and the aircraft list" height="480">
-  <img src="docs/landscape.png" alt="Landscape layout: radar map beside the featured flight and the aircraft list" height="480">
-</p>
+![Radar map beside the featured flight, its route and the aircraft list](docs/landscape.png)
 
-*Screenshots use demo data.*
+*The screenshot uses demo data. On a portrait screen, the map sits above the flight details.*
 
     npm start       # live data from the receiver
     npm run demo    # simulated aircraft

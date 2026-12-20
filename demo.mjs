@@ -1,4 +1,6 @@
 // Simulated receiver, in dump1090-fa's JSON format. Used only when DEMO=1.
+import { parseFeed, polar, routeFits } from './public/feed.js';
+
 const LAT = 39.86, LON = -104.67;
 const NAMES = ['UAL1482','SWA2291','DAL806','AAL1177','FFT614','SKW5320','FDX1409','UPS2914','N482PD','BAW219',
   'ASA662','JBU971','N17GX','UAL355','SWA418','DLH447','ENY3812','N905LF','RPA4561','UAL2076'];
@@ -40,3 +42,24 @@ export function demoAircraft() {
   return { now, messages: Math.floor(t * 900), aircraft };
 }
 export const demoReceiver = () => ({ version: 'demo', refresh: 1000, history: 0, lat: LAT, lon: LON });
+
+const CITIES = [['Denver', 39.86, -104.67], ['Seattle', 47.45, -122.31], ['Houston', 29.98, -95.34], ['Chicago', 41.98, -87.9],
+  ['Los Angeles', 33.94, -118.41], ['Phoenix', 33.43, -112.01], ['Minneapolis', 44.88, -93.22], ['Dallas', 32.9, -97.04],
+  ['Salt Lake City', 40.79, -111.98], ['New York', 40.64, -73.78], ['Atlanta', 33.64, -84.43], ['San Francisco', 37.62, -122.38],
+  ['Billings', 45.81, -108.54], ['Albuquerque', 35.04, -106.61]].map(([city, lat, lon]) => ({ city, code: '', lat, lon }));
+
+// Invents a route that suits where the simulated aircraft is heading.
+export function demoRoute(callsign) {
+  const a = parseFeed(demoAircraft(), demoReceiver()).find(x => x.name === callsign);
+  if (!a || a.lat === null || !/^[A-Z]{3}\d/.test(callsign)) return null;
+  let best = null;
+  for (const origin of CITIES) for (const destination of CITIES) {
+    if (origin === destination || !routeFits(a, { origin, destination })) continue;
+    const to = polar(a.lat, a.lon, destination.lat, destination.lon);
+    const off = Math.abs((a.track - to.bearing + 540) % 360 - 180);
+    const detour = polar(origin.lat, origin.lon, a.lat, a.lon).dist + to.dist
+      - polar(origin.lat, origin.lon, destination.lat, destination.lon).dist;
+    if (!best || detour + off * 3 < best.score) best = { score: detour + off * 3, origin, destination };
+  }
+  return best && { origin: best.origin, destination: best.destination };
+}

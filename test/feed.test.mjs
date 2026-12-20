@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { polar, advance, parseFeed, autoRange, compass, routeFits } from '../public/feed.js';
-import { demoAircraft, demoReceiver } from '../demo.mjs';
+import { demoAircraft, demoReceiver, demoRoute } from '../demo.mjs';
 
 const c = { lat: 40, lon: -100 };
 
@@ -65,4 +65,11 @@ test('routes must match what the aircraft is doing', () => {
   assert.equal(routeFits({ ...a, alt: 33000, rate: 1200 }, route), true, 'step climb in cruise');
   assert.equal(routeFits({ ...a, lon: -99, alt: 17200, rate: 2900 }, route), true, 'leaving the origin');
   assert.equal(routeFits({ ...a, lat: null }, route), false);
+});
+
+test('demo routes suit the simulated aircraft', () => {
+  const a = parseFeed(demoAircraft(), demoReceiver()).find(x => x.name === 'UAL355');
+  assert.equal(routeFits(a, demoRoute('UAL355')), true);
+  assert.equal(demoRoute('N17GX'), null);
+  assert.equal(demoRoute('NOPE1'), null);
 });

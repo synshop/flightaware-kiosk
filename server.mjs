@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { demoAircraft, demoReceiver } from './demo.mjs';
+import { demoAircraft, demoReceiver, demoRoute } from './demo.mjs';
 import { loadSample } from './sample.mjs';
 import { findRoute } from './routes.mjs';
 
@@ -8,7 +8,7 @@ const RECEIVER = (process.env.RECEIVER_URL || 'http://10.0.40.161:8080/skyaware'
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST || '127.0.0.1';
 const ROTATE = Math.max(0, Number(process.env.ROTATE_SECONDS ?? 10) || 0);
-const ROUTES = process.env.ROUTES !== '0' && process.env.DEMO !== '1';
+const ROUTES = process.env.ROUTES !== '0';
 const DEMO = process.env.DEMO === '1';
 const SAMPLE = !DEMO && process.env.SAMPLE ? await loadSample(process.env.SAMPLE) : null;
 const MODE = DEMO ? 'demo' : SAMPLE ? 'sample' : 'live';
@@ -40,7 +40,10 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, type, await readFile(new URL(`public/${file}`, import.meta.url)));
     }
     if (path === '/api/aircraft') return json(res, 200, await receiver('aircraft'));
-    if (path.startsWith('/api/route/')) return json(res, 200, ROUTES ? await findRoute(path.slice(11)) : null);
+    if (path.startsWith('/api/route/')) {
+      const callsign = path.slice(11);
+      return json(res, 200, !ROUTES ? null : DEMO ? demoRoute(callsign) : await findRoute(callsign));
+    }
     if (path === '/api/receiver') {
       const info = await receiver('receiver');
       // Optional override, for receivers that don't publish their position.
