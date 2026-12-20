@@ -363,8 +363,6 @@ $('range').onclick = () => {
   render();
 };
 
-function tick() { $('clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-tick(); setInterval(tick, 1000);
 // 20 fps looks smooth at this scale and is easy on a Raspberry Pi.
 setInterval(() => { if (!document.hidden) draw(); }, 50);
 render();
