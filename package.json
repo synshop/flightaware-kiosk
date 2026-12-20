@@ -1,0 +1,15 @@
+{
+  "name": "flightaware-kiosk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "DEMO=1 node server.mjs",
+    "sample": "SAMPLE=. node server.mjs",
+    "tailnet": "HOST=$(tailscale ip -4) node server.mjs",
+    "tailnet:sample": "SAMPLE=. npm run tailnet",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

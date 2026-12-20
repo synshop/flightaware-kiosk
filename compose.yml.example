@@ -1,0 +1,11 @@
+services:
+  flightaware-kiosk:
+    image: ghcr.io/synshop/flightaware-kiosk:latest
+    container_name: flightaware-kiosk
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      RECEIVER_URL: "http://10.0.40.161:8080/skyaware"
+      ROTATE_SECONDS: "10"
+      ROUTES: "1" # 0 turns off destination lookups at adsbdb.com

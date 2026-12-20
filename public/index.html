@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overhead</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="scope" aria-label="Aircraft map">
+    <canvas id="scope"></canvas>
+    <div class="status"><span id="clock"></span><span id="status" role="status">Connecting</span></div>
+    <button id="range" title="Change range"></button>
+    <div class="key" aria-hidden="true"><span>Ground</span><i></i><span>40,000 ft</span></div>
+  </section>
+  <aside>
+    <section class="focus">
+      <p id="f-why"></p>
+      <h1 id="f-name"></h1>
+      <p id="f-op"></p>
+      <p id="f-route"></p>
+      <dl>
+        <div><dt>Altitude</dt><dd id="f-alt"></dd></div>
+        <div><dt>Speed</dt><dd id="f-gs"></dd></div>
+        <div><dt>Distance</dt><dd id="f-dist"></dd></div>
+        <div><dt>Heading</dt><dd id="f-track"></dd></div>
+      </dl>
+    </section>
+    <section class="traffic">
+      <h2 id="count"></h2>
+      <ol id="list"></ol>
+    </section>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
