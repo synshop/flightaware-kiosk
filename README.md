@@ -1,10 +1,20 @@
 # FlightAware kiosk
 
-Full-screen display for a PiAware/SkyAware receiver. No dependencies, no build step. Works without internet, apart from flight routes. Requires Node 20+.
+Full-screen display for a PiAware/SkyAware receiver. No dependencies, no build step. Works without internet, apart from flight routes. Run in Docker or bare Node.
 
 ![Radar map beside the featured flight, its route and the aircraft list](docs/landscape.png)
 
 *The screenshot uses demo data. On a portrait screen, the map sits above the flight details.*
+
+## Docker
+
+Copy `env.example` to `.env` and edit `.env` as needed - for exmaple you'll need to specify the URL of your SkyAware URL in `RECEIVER_URL`. Then run `docker compose up -d`. The Docker host must be able to reach the receiver. There is no login, so anyone who can reach the port can see the display and the receiver's coordinates.
+
+Publishing a GitHub release tagged like `v0.1.0` tests the code, then pushes `ghcr.io/synshop/flightaware-kiosk` as `0.1.0` and `latest`, for amd64 and arm64.
+
+## Node 
+
+After clonning the repo and ensuring you have node 20+ instaleld, you can then call:
 
     npm start       # live data from the receiver
     npm run demo    # simulated aircraft
@@ -14,6 +24,8 @@ Full-screen display for a PiAware/SkyAware receiver. No dependencies, no build s
 Then open http://localhost:3000. To reach it from other devices, give it an address to listen on. This works with every mode:
 
     HOST=192.168.1.50 npm run sample
+
+## Settings
 
 Settings are environment variables:
 
@@ -32,11 +44,6 @@ Aircraft stopped on the ground (under 3 knots) are hidden. The featured aircraft
 
 The feed has no destinations, so the server looks up airline callsigns at [adsbdb.com](https://www.adsbdb.com) and remembers the answers for 12 hours. Only the callsign is sent: never the receiver's location, and never private tail numbers. Routes are the usual ones for a flight number, so they are hidden when they don't match where the aircraft is and where it is heading.
 
-## Docker
-
-Copy `compose.yml.example` to `compose.yml` and run `docker compose up -d`. The Docker host must be able to reach the receiver. There is no login, so anyone who can reach the port can see the display and the receiver's coordinates.
-
-Publishing a GitHub release tagged like `v0.1.0` tests the code, then pushes `ghcr.io/synshop/flightaware-kiosk` as `0.1.0` and `latest`, for amd64 and arm64.
 
 ## License
 
