@@ -35,9 +35,16 @@ Settings are environment variables:
 | `HOST` | `127.0.0.1` | IP address to listen on; `0.0.0.0` means all of them |
 | `ROTATE_SECONDS` | `10` | Time each aircraft is featured; `0` always features the closest |
 | `ROUTES` | on | `0` turns off route lookups |
+| `MAP_VIEW` | `flat` | Map to start with: `flat` or `3d` |
 | `LAT`, `LON` | from the receiver | Override the centre of the map |
 
 Aircraft stopped on the ground (under 3 knots) are hidden. The list starts with the closest aircraft; after that each one keeps its place and new ones join at the end. The featured aircraft rotates through the whole list. Tap an aircraft or list row to hold it for 45 seconds; an emergency squawk holds the screen until it clears. The map shows 50 nautical miles and never changes scale by itself: a featured aircraft beyond the edge is pinned there with its distance. Tap the range button to change the scale.
+
+## 3D map
+
+Tap **3D map** to see the traffic in perspective, looking north over LAS, with each aircraft at its altitude above the ground. To start in this view, set `MAP_VIEW=3d`.
+
+The 3D map is centred on LAS and stops at 25,000 feet. Aircraft above that are left out of the map, the list and the rotation, except in an emergency. Heights are exaggerated so that they can be seen, and the ground is drawn flat at the airport's elevation. To change the centre or ceiling, edit the top of `public/scene.js`.
 
 ## Flight routes
 

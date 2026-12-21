@@ -8,4 +8,5 @@ services:
     environment:
       RECEIVER_URL: "${RECEIVER_URL:-https://flightaware.synshop.net/skyaware}"
       ROTATE_SECONDS: "${ROTATE_SECONDS:-10}"
+      MAP_VIEW: "${MAP_VIEW:-flat}" # flat or 3d
       ROUTES: "${ROUTES:-1}" # 0 turns off destination lookups at adsbdb.com

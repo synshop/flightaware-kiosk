@@ -9,6 +9,8 @@ const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST || '127.0.0.1';
 const ROTATE = Math.max(0, Number(process.env.ROTATE_SECONDS ?? 10) || 0);
 const ROUTES = process.env.ROUTES !== '0';
+const VIEW = (process.env.MAP_VIEW || 'flat').toLowerCase();
+if (!['flat', '3d'].includes(VIEW)) throw new Error(`MAP_VIEW must be flat or 3d, not ${process.env.MAP_VIEW}`);
 const DEMO = process.env.DEMO === '1';
 const SAMPLE = !DEMO && process.env.SAMPLE ? await loadSample(process.env.SAMPLE) : null;
 const MODE = DEMO ? 'demo' : SAMPLE ? 'sample' : 'live';
@@ -16,6 +18,7 @@ const MODE = DEMO ? 'demo' : SAMPLE ? 'sample' : 'live';
 const STATIC = {
   '/': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'], '/feed.js': ['feed.js', 'text/javascript'],
+  '/scene.js': ['scene.js', 'text/javascript'],
   '/map.json': ['map.json', 'application/json'],
 };
 
@@ -49,7 +52,7 @@ const server = http.createServer(async (req, res) => {
       const info = await receiver('receiver');
       // Optional override, for receivers that don't publish their position.
       if (process.env.LAT && process.env.LON) Object.assign(info, { lat: +process.env.LAT, lon: +process.env.LON });
-      return json(res, 200, { ...info, mode: MODE, rotateSeconds: ROTATE, routes: ROUTES });
+      return json(res, 200, { ...info, mode: MODE, rotateSeconds: ROTATE, routes: ROUTES, view: VIEW });
     }
     json(res, 404, { error: 'not found' });
   } catch (e) {
