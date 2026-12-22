@@ -7,7 +7,7 @@ Full-screen display for a [PiAware/SkyAware receiver](https://www.flightaware.co
 
 ## Running the Application (Docker Compose)
 
-Copy `env.example` to `.env` and edit `.env` as needed - for exmaple you'll need to specify the URL of your SkyAware URL in `RECEIVER_URL`. Then run `docker compose up -d`. The Docker host must be able to reach the receiver. There is no login, so anyone who can reach the port can see the display and the receiver's coordinates.
+Copy `env.example` to `.env` and edit `.env` as needed - for example, you'll need to specify the URL of your SkyAware URL in `RECEIVER_URL`. Then run `docker compose up -d`. The Docker host must be able to reach the receiver. There is no login, so anyone who can reach the port can see the display and the receiver's coordinates.
 
 Publishing a GitHub release tagged like `v0.1.0` tests the code, then pushes `ghcr.io/synshop/flightaware-kiosk` as `0.1.0` and `latest`, for amd64 and arm64.
 
